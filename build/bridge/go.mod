@@ -26,7 +26,7 @@ require (
 	github.com/emersion/go-smtp v0.15.1-0.20221021114529-49b17434419d
 	github.com/emersion/go-vcard v0.1.0
 	github.com/fatih/color v1.19.0
-	github.com/fxamacker/cbor/v2 v2.9.0
+	github.com/fxamacker/cbor/v2 v2.10.0
 	github.com/getsentry/sentry-go v0.15.0
 	github.com/go-ctap/ctaphid v0.8.3
 	github.com/go-ctap/winhello v0.1.0
