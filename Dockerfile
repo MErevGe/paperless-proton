@@ -36,13 +36,13 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     go test ./internal/certs ./pkg/message ./pkg/mime
 
-FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS python-deps
+FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS python-deps
 RUN apk add --no-cache python3=3.14.10-r2 py3-pip=26.1.2-r1
 COPY requirements.txt /requirements.txt
 RUN python3 -m venv --without-pip /opt/venv \
     && pip --python /opt/venv install --no-cache-dir --only-binary=:all: --require-hashes -r /requirements.txt
 
-FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS runtime
+FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS runtime
 
 ARG SOURCE_URL
 LABEL org.opencontainers.image.source="${SOURCE_URL}" \
