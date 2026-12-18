@@ -30,6 +30,8 @@ docker build -t paperless-proton:local .
 
 Published images are available only for signed version tags, such as `v1.2.3` or `v1.2.3-rc.1`, after checks pass for both architectures. Branches, pull requests, and manual runs do not publish release images. If no version has been published yet, build locally.
 
+To follow stable releases, set `BRIDGE_IMAGE` to the published image address with the `:latest` tag. Prereleases and older versions leave `latest` unchanged. Run `docker compose pull` and `docker compose up -d` to install an update. Use the digest to stay on a specific version.
+
 For a private image, sign in to the registry before pulling it:
 
 ```sh
