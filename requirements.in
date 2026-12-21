@@ -1,4 +1,4 @@
-grpcio==1.86.0
+grpcio==1.86.1
 imapclient==4.3.0
 protobuf==7.37.0
 waitress==3.0.2
