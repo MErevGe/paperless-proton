@@ -9,12 +9,12 @@
     "test": "node --test tests/test_*.mjs"
   },
   "devDependencies": {
-    "eslint": "10.15.0",
-    "globals": "17.14.0",
+    "eslint": "10.16.0",
+    "globals": "17.15.0",
     "istanbul-lib-coverage": "3.2.2",
     "istanbul-lib-report": "3.0.1",
     "istanbul-reports": "3.2.0",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "v8-to-istanbul": "9.3.0"
   }
 }

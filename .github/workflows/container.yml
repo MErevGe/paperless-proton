@@ -40,7 +40,7 @@ jobs:
           python3 -m venv .venv
           .venv/bin/pip install --require-hashes -r requirements-dev.txt
           .venv/bin/pip check
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '26.13.1'
       - name: Check web assets
@@ -140,7 +140,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.14.10'
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '26.13.1'
       - name: Install browser test tools
@@ -278,6 +278,7 @@ jobs:
     name: Publish
     needs: [verify, build]
     if: github.event_name == 'push' && github.ref_type == 'tag' && needs.verify.outputs.release_tag != ''
+    concurrency: publish-container
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -298,6 +299,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish tested images
+        shell: bash
         env:
           REPOSITORY: ${{ github.repository }}
           RELEASE_TAG: ${{ needs.verify.outputs.release_tag }}
@@ -305,7 +307,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           test "$(gh api "repos/$REPOSITORY/git/ref/tags/$RELEASE_TAG" --jq '.object.sha')" = "$TAG_OBJECT"
-          test "$(gh api "repos/$REPOSITORY" --jq '.private')" = true
+          visibility="$(gh api "repos/$REPOSITORY" --jq '.visibility')"
+          case "$visibility" in
+            public|private) ;;
+            *) echo "::error::Unsupported repository visibility"; exit 1 ;;
+          esac
           owner="${REPOSITORY%%/*}"
           package="${REPOSITORY##*/}"
           owner_type="$(gh api "repos/$REPOSITORY" --jq '.owner.type')"
@@ -314,21 +320,37 @@ jobs:
           else
             package_api="users/$owner/packages/container/${package,,}"
           fi
-          if gh api "$package_api" --jq '.visibility' > "$RUNNER_TEMP/package-visibility" 2> "$RUNNER_TEMP/package-error"; then
-            test "$(cat "$RUNNER_TEMP/package-visibility")" = private
-          else
-            case "$(cat "$RUNNER_TEMP/package-error")" in
-              *'HTTP 404'*) ;;
-              *) cat "$RUNNER_TEMP/package-error" >&2; exit 1 ;;
-            esac
-          fi
+          check_package_visibility() {
+            local package_visibility
+            package_visibility="$(gh api "$package_api" --jq '.visibility')"
+            if [ "$package_visibility" != "$visibility" ]; then
+              echo "::error::Container package and repository visibility must match"
+              exit 1
+            fi
+          }
+          check_package_visibility
           image="ghcr.io/${REPOSITORY,,}"
+          tags=(-t "$image:$RELEASE_TAG" -t "$image:sha-$GITHUB_SHA")
+          newest=""
+          if [[ "$RELEASE_TAG" != *-* ]]; then
+            gh api --paginate "$package_api/versions?per_page=100" --jq '.[].metadata.container.tags[]' > "$RUNNER_TEMP/package-tags"
+            printf '%s\n' "$RELEASE_TAG" >> "$RUNNER_TEMP/package-tags"
+            newest="$(grep -Ex 'v(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}' "$RUNNER_TEMP/package-tags" | sort -V | tail -n 1)"
+            if [ "$newest" = "$RELEASE_TAG" ]; then
+              tags+=(-t "$image:latest")
+            fi
+          fi
           for arch in amd64 arm64; do
             docker load -i "image-$arch.tar"
             docker tag "paperless-proton:test-$arch" "$image:sha-$GITHUB_SHA-$arch"
             docker push "$image:sha-$GITHUB_SHA-$arch"
           done
-          docker buildx imagetools create -t "$image:$RELEASE_TAG" -t "$image:sha-$GITHUB_SHA" "$image:sha-$GITHUB_SHA-amd64" "$image:sha-$GITHUB_SHA-arm64"
-          test "$(gh api "$package_api" --jq '.visibility')" = private
+          docker buildx imagetools create "${tags[@]}" "$image:sha-$GITHUB_SHA-amd64" "$image:sha-$GITHUB_SHA-arm64"
+          test "$(gh api "repos/$REPOSITORY" --jq '.visibility')" = "$visibility"
+          check_package_visibility
           digest="$(docker buildx imagetools inspect "$image:$RELEASE_TAG" --format '{{.Manifest.Digest}}')"
+          if [ "$newest" = "$RELEASE_TAG" ]; then
+            test "$(docker buildx imagetools inspect "$image:latest" --format '{{.Manifest.Digest}}')" = "$digest"
+            printf 'Latest stable image %s\n\n' "\`$image:latest\`" >> "$GITHUB_STEP_SUMMARY"
+          fi
           printf 'Version %s for amd64 and arm64:\n\n%s\n\nPinned image:\n\n%s\n' "$RELEASE_TAG" "\`$image:$RELEASE_TAG\`" "\`$image@$digest\`" >> "$GITHUB_STEP_SUMMARY"
