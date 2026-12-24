@@ -54,7 +54,7 @@ require (
 	golang.org/x/sys v0.50.0
 	golang.org/x/text v0.44.0
 	google.golang.org/api v0.317.0
-	google.golang.org/grpc v1.85.0
+	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
 	howett.net/plist v1.0.1
 )
