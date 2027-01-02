@@ -267,7 +267,7 @@ jobs:
           test -s coverage.xml
           test -s .local/verification/lcov.info
       - name: Analyze code and enforce quality gate
-        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079
         with:
           projectBaseDir: ''
           args: -Dproject.settings=${{ runner.temp }}/sonar-project.properties
