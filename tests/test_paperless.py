@@ -143,6 +143,23 @@ class PaperlessTests(unittest.TestCase):
             token.write_bytes(b"encrypted-content")
             self.assertTrue(self.paperless.token_saved())
 
+    def test_https_requires_modern_tls_before_reading_token(self):
+        self.settings.save(self.payload | {"paperless_ca": "private-ca"})
+        with (
+            patch("bridge_container.paperless.target_address", return_value="192.168.1.50"),
+            patch("bridge_container.paperless.socket.create_connection") as connect,
+            patch("bridge_container.paperless.ssl.create_default_context") as tls,
+            patch.object(self.paperless, "token") as token,
+        ):
+            context = tls.return_value
+            context.wrap_socket.side_effect = ssl.SSLError("unsupported protocol")
+            with self.assertRaises(ssl.SSLError):
+                self.paperless.request("GET", "ui_settings/")
+            tls.assert_called_once_with(cadata="private-ca")
+            self.assertEqual(context.minimum_version, ssl.TLSVersion.TLSv1_2)
+            token.assert_not_called()
+            connect.return_value.close.assert_called_once_with()
+
     @patch("bridge_container.paperless.target_address", return_value="192.168.1.50")
     @patch("bridge_container.paperless.socket.create_connection")
     @patch("bridge_container.paperless.http.client.HTTPConnection")

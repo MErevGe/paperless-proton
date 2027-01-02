@@ -74,6 +74,7 @@ def smoke(image: str, run_browser: bool = False) -> None:
             ca = Path(directory) / "ca.crt"
             ca.write_text(exported)
             context = ssl.create_default_context(cafile=str(ca))
+            context.minimum_version = ssl.TLSVersion.TLSv1_2
             with imaplib.IMAP4_SSL("127.0.0.1", port, ssl_context=context, timeout=5) as mail:
                 try:
                     mail.login("nonexistent-user", "invalid-password")
@@ -83,11 +84,13 @@ def smoke(image: str, run_browser: bool = False) -> None:
                     raise AssertionError("Invalid credentials were accepted")
             with socket.create_connection(("127.0.0.1", port), timeout=5) as connection:
                 with context.wrap_socket(connection, server_hostname="localhost") as secured:
+                    assert secured.version() in {"TLSv1.2", "TLSv1.3"}
                     assert secured.recv(4096).startswith(b"* OK")
             for context, hostname in (
                 (ssl.create_default_context(), "localhost"),
                 (ssl.create_default_context(cafile=str(ca)), "wrong.invalid"),
             ):
+                context.minimum_version = ssl.TLSVersion.TLSv1_2
                 try:
                     with socket.create_connection(("127.0.0.1", port), timeout=5) as connection:
                         context.wrap_socket(connection, server_hostname=hostname)

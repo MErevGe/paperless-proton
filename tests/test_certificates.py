@@ -48,6 +48,7 @@ class CertificateTests(unittest.TestCase):
                     [
                         "openssl",
                         "verify",
+                        "-x509_strict",
                         "-CAfile",
                         str(tls / "ca.crt"),
                         "-verify_hostname",
@@ -68,6 +69,7 @@ class CertificateTests(unittest.TestCase):
                     [
                         "openssl",
                         "verify",
+                        "-x509_strict",
                         "-CAfile",
                         str(tls / "ca.crt"),
                         "-verify_hostname",

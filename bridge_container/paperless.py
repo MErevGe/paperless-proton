@@ -137,6 +137,7 @@ class Paperless:
         try:
             if url.scheme == "https":
                 context = ssl.create_default_context(cadata=settings["paperless_ca"] or None)
+                context.minimum_version = ssl.TLSVersion.TLSv1_2
                 sock = context.wrap_socket(sock, server_hostname=host)
             connection.sock = sock
             body = json.dumps(payload).encode() if payload is not None else None

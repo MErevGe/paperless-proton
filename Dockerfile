@@ -7,11 +7,18 @@ WORKDIR /src
 RUN apk add --no-cache \
     bash=5.3.9-r1 \
     build-base=0.5-r4 \
+    busybox=1.37.0-r35 \
+    busybox-binsh=1.37.0-r35 \
     git=2.54.1-r0 \
+    glib=2.88.4-r1 \
     libsecret-dev=0.21.7-r0 \
     libfido2-dev=1.16.0-r4 \
     libcbor-dev=0.13.0-r0 \
+    musl=1.2.6-r5 \
+    musl-utils=1.2.6-r5 \
     openssl-dev=3.5.10-r0 \
+    sqlite-libs=3.54.1-r2 \
+    ssl_client=1.37.0-r35 \
     zlib=1.4-r0
 RUN git init . \
     && git remote add origin https://github.com/ProtonMail/proton-bridge.git \
@@ -36,31 +43,38 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     go test ./internal/certs ./pkg/message ./pkg/mime
 
-FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS python-deps
-RUN apk add --no-cache python3=3.14.11-r0 py3-pip=26.1.2-r1
+FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS base
+RUN apk add --no-cache \
+    busybox=1.37.0-r35 \
+    busybox-binsh=1.37.0-r35 \
+    musl=1.2.6-r5 \
+    musl-utils=1.2.6-r5 \
+    openssl=3.5.10-r0 \
+    python3=3.14.11-r0 \
+    sqlite-libs=3.54.1-r2 \
+    ssl_client=1.37.0-r35 \
+    zlib=1.4-r0
+
+FROM base AS python-deps
+RUN apk add --no-cache py3-pip=26.1.2-r1
 COPY requirements.txt /requirements.txt
 RUN python3 -m venv --without-pip /opt/venv \
     && pip --python /opt/venv install --no-cache-dir --only-binary=:all: --require-hashes -r /requirements.txt
 
-FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS runtime
+FROM base AS runtime
 
 ARG SOURCE_URL
 LABEL org.opencontainers.image.source="${SOURCE_URL}" \
       org.opencontainers.image.description="Proton Mail Bridge with encrypted IMAP access for Paperless-ngx" \
       org.opencontainers.image.licenses="GPL-3.0-or-later"
 RUN apk add --no-cache \
-    busybox=1.37.0-r35 \
-    busybox-binsh=1.37.0-r35 \
-    ssl_client=1.37.0-r35 \
     ca-certificates=20261020-r0 \
+    glib=2.88.4-r1 \
     gnupg=2.4.9-r1 \
     libfido2=1.16.0-r4 \
     libsecret=0.21.7-r0 \
-    openssl=3.5.10-r0 \
     pass=1.7.4-r3 \
-    python3=3.14.11-r0 \
     socat=1.8.1.3-r0 \
-    zlib=1.4-r0 \
     && addgroup -g 1000 bridge \
     && adduser -D -u 1000 -G bridge -h /data -H bridge \
     && mkdir -p /data && chown bridge:bridge /data && chmod 700 /data
