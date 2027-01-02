@@ -174,6 +174,7 @@ class HttpsIntegrationTests(unittest.TestCase):
         cls.server = HTTPServer(("localhost", 0), Handler)
         cls.addClassCleanup(cls.server.server_close)
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
         context.load_cert_chain(cls.cert, key)
         cls.server.socket = context.wrap_socket(cls.server.socket, server_side=True)
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
