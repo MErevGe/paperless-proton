@@ -54,6 +54,8 @@ def prepare_certificates(data: Path, host: str) -> Path:
             "basicConstraints=critical,CA:TRUE",
             "-addext",
             "keyUsage=critical,keyCertSign,cRLSign",
+            "-addext",
+            "subjectKeyIdentifier=hash",
         )
     needs_renewal = (
         not cert.exists()
@@ -77,6 +79,8 @@ def prepare_certificates(data: Path, host: str) -> Path:
         extensions.write_text(
             f"subjectAltName={san},DNS:localhost,IP:127.0.0.1\n"
             "basicConstraints=critical,CA:FALSE\n"
+            "subjectKeyIdentifier=hash\n"
+            "authorityKeyIdentifier=keyid,issuer\n"
             "keyUsage=critical,digitalSignature,keyEncipherment\n"
             "extendedKeyUsage=serverAuth\n"
         )
